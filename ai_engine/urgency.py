@@ -36,6 +36,11 @@ MEDIUM_KEYWORDS = [
     "pothole",
     "drain blockage",
     "electricity interruption"
+    "water pipe leakage",
+    "pipe is leaking",
+    "water pipe is leaking",
+    "continuous water leakage",
+    "water wastage"
 ]
 
 def detect_urgency(title, description):
