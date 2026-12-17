@@ -60,6 +60,12 @@ class AIAdapter:
             module = importlib.import_module("ai_engine.engine")
             factory = getattr(module, "CivicPulseAI")
         self._engine = factory()
+        # A successfully constructed wrapper can still have failed to load its
+        # model. Treat that state as unavailable so callers use safe review.
+        if hasattr(self._engine, "model") and getattr(self._engine, "model") is None:
+            raise AIOutputError("The AI model is unavailable.")
+        if getattr(self._engine, "load_error", None) is not None:
+            raise AIOutputError("The AI model is unavailable.")
         if not callable(getattr(self._engine, "analyze_complaint", None)) and not callable(
             getattr(self._engine, "classify", None)
         ):
@@ -91,7 +97,7 @@ class AIAdapter:
         independent = independent_urgency(complaint["title"], complaint["description"])
         if not self.enabled:
             return self.fallback(
-                "AI analysis is disabled; human review is required.", independent
+                "AI analysis is disabled; human review is required."
             )
 
         try:
@@ -137,10 +143,13 @@ class AIAdapter:
 
             if not isinstance(urgency, dict):
                 urgency = {}
-            if independent:
-                urgency = independent
             priority = _valid_priority(urgency.get("priority"))
             urgency_reason = urgency.get("urgency_reason", urgency.get("reason"))
+            if not priority:
+                # Keep a valid engine assessment authoritative. The standalone
+                # rules are a fallback for older engines with no urgency output.
+                priority = _valid_priority((independent or {}).get("priority"))
+                urgency_reason = (independent or {}).get("urgency_reason")
             if not priority:
                 priority = "Medium"
                 urgency_reason = (

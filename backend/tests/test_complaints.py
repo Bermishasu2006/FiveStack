@@ -206,7 +206,10 @@ def test_ai_disabled_fallback_has_explicit_internal_state(app, client):
 
 def test_ai_import_failure_falls_back_without_losing_complaint(app, client):
     app.config["AI_ENABLED"] = True
-    app.extensions.pop("civicpulse_ai_adapter", None)
+    app.extensions["civicpulse_ai_adapter"] = AIAdapter(
+        enabled=True,
+        engine_factory=lambda: (_ for _ in ()).throw(ImportError("simulated optional engine unavailable")),
+    )
     login(client, "one@workflow.test")
     response = submit(client)
     assert response.status_code == 201
@@ -260,6 +263,27 @@ def test_confident_ai_routing_uses_labelled_test_double(app, client):
     assert internal["confidence"] == pytest.approx(0.91)
     assert internal["priority"] == "High"
     assert internal["summary"] == "Test double summary."
+
+
+def test_trusted_model_routes_real_water_complaint_in_temporary_database(app, client):
+    from ai_engine.engine import CivicPulseAI
+
+    app.extensions["civicpulse_ai_adapter"] = AIAdapter(
+        enabled=True, engine_factory=CivicPulseAI,
+    )
+    complaint = create_review_complaint(
+        client,
+        title="Water pipeline leakage",
+        description="A damaged municipal water pipeline is leaking continuously near a residential street. Please repair the damaged pipe.",
+    )
+    assert complaint["status"] == "Assigned"
+    assert complaint["department_id"] == 1
+    assert "priority" not in complaint  # Citizen serializer remains privacy-safe.
+    assert complaint["complaint_id"].startswith("CP-")
+    login(client, "central@workflow.test")
+    internal = client.get(f"/api/complaints/{complaint['complaint_id']}").get_json()["data"]
+    assert internal["priority"] == "High"
+    assert internal["summary"].startswith("A damaged municipal water pipeline")
 
 
 def test_uncertain_ai_routing_preserves_prediction_but_leaves_assignment_null(app, client):

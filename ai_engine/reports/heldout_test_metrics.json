@@ -1,0 +1,129 @@
+{
+  "evaluation_split": "held-out synthetic test groups; frozen model; no tuning",
+  "model_sha256": "0e24e42ae277a904573efd54fb96af901d883017698f2088d90ce7f80da33dc7",
+  "dataset_records": 1620,
+  "training_records": 1080,
+  "validation_records": 270,
+  "test_records": 270,
+  "scenario_groups_disjoint_from_validation": true,
+  "accuracy": 0.8777777777777778,
+  "macro_precision": 0.8927575829571553,
+  "macro_recall": 0.8777777777777778,
+  "macro_f1": 0.8765005539533842,
+  "weighted_f1": 0.8765005539533841,
+  "confidence_threshold": 0.65,
+  "minimum_probability_margin": 0.15,
+  "classification_report": {
+    "Water Supply": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 45.0
+    },
+    "Roads": {
+      "precision": 0.9666666666666667,
+      "recall": 0.6444444444444445,
+      "f1-score": 0.7733333333333333,
+      "support": 45.0
+    },
+    "Electricity": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 45.0
+    },
+    "Sanitation": {
+      "precision": 1.0,
+      "recall": 0.9555555555555556,
+      "f1-score": 0.9772727272727273,
+      "support": 45.0
+    },
+    "Health": {
+      "precision": 0.7377049180327869,
+      "recall": 1.0,
+      "f1-score": 0.8490566037735849,
+      "support": 45.0
+    },
+    "Police": {
+      "precision": 0.6521739130434783,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6593406593406593,
+      "support": 45.0
+    },
+    "accuracy": 0.8777777777777778,
+    "macro avg": {
+      "precision": 0.8927575829571553,
+      "recall": 0.8777777777777778,
+      "f1-score": 0.8765005539533842,
+      "support": 270.0
+    },
+    "weighted avg": {
+      "precision": 0.8927575829571553,
+      "recall": 0.8777777777777778,
+      "f1-score": 0.8765005539533841,
+      "support": 270.0
+    }
+  },
+  "confusion_matrix_labels": [
+    "Water Supply",
+    "Roads",
+    "Electricity",
+    "Sanitation",
+    "Health",
+    "Police"
+  ],
+  "confusion_matrix": [
+    [
+      45,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      29,
+      0,
+      0,
+      0,
+      16
+    ],
+    [
+      0,
+      0,
+      45,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      43,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      45,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      15,
+      30
+    ]
+  ],
+  "automatic_routing_coverage": 0.0,
+  "automatic_routing_accuracy": null,
+  "human_review_rate": 1.0,
+  "limitations": "Synthetic dataset only; routing coverage applies the 0.65 confidence threshold. The 0.15 margin rule is redundant for normalized probabilities at this cutoff. Not evidence of real-world accuracy or calibrated probabilities."
+}

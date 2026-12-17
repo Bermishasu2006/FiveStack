@@ -31,7 +31,7 @@ class CivicPulseAI:
             self.load_error = str(error)
 
     def classify(self, title, description):
-        if self.model is None:
+        if self.model is None or self.load_error is not None:
             return {
                 "predicted_department": None,
                 "confidence": None,
@@ -50,7 +50,7 @@ class CivicPulseAI:
                 "predicted_department": None,
                 "confidence": None,
                 "requires_review": True,
-                "review_reason": f"Classification failed: {error}"
+                "review_reason": "Classification failed. Manual review required."
             }
 
     def detect_urgency(self, title, description):

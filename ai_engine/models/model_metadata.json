@@ -1,0 +1,25 @@
+{
+  "model_type": "TF-IDF + Logistic Regression",
+  "trained_at_utc": "2026-12-17T10:30:36.134605+00:00",
+  "dataset_records": 1620,
+  "training_records": 1080,
+  "validation_records": 270,
+  "test_records": 270,
+  "departments": [
+    "Water Supply",
+    "Roads",
+    "Electricity",
+    "Sanitation",
+    "Health",
+    "Police"
+  ],
+  "random_seed": 42,
+  "scenario_groups_per_department": 18,
+  "validation_accuracy": 0.8962962962962963,
+  "confidence_threshold": 0.65,
+  "minimum_probability_margin": 0.15,
+  "sklearn_version": "1.9.1",
+  "evaluation_status": "Validation evaluated. Independent test pending.",
+  "model_sha256": "0e24e42ae277a904573efd54fb96af901d883017698f2088d90ce7f80da33dc7",
+  "metadata_source": "embedded trained artifact metadata plus independently computed artifact SHA-256"
+}\n

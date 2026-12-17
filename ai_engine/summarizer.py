@@ -1,86 +1,80 @@
+"""Conservative extractive summaries that retain key incident details."""
 
 import re
 
-from ai_engine.preprocessing import clean_text
+
+_DURATION = re.compile(
+    r"\b(?:since|for\s+\d+|\d+\s+(?:minutes?|hours?|days?|weeks?|months?)|"
+    r"yesterday|today|last\s+(?:night|week|month)|ongoing|continuously)\b",
+    re.I,
+)
+_INJURY = re.compile(r"\b(?:injur\w*|hurt|wound\w*|fatal\w*|killed|hospitali[sz]\w*)\b", re.I)
+_NEGATION = re.compile(r"\b(?:no|not|never|without|none|neither|cannot|can't|isn't|wasn't)\b", re.I)
+_LOCATION = re.compile(
+    r"\b(?:near|beside|at|along|between|outside|street|road|park|school|clinic|bus stop|"
+    r"residential|intersection|entrance|building)\b",
+    re.I,
+)
+_IMPACT = re.compile(
+    r"\b(?:flood\w*|slippery|blocked|danger\w*|contaminat\w*|overflow\w*|"
+    r"without\s+(?:water|power|service)|stopped|unable|spread|damage\w*)\b",
+    re.I,
+)
+_HAZARD = re.compile(
+    r"\b(?:leak\w*|burst|pipe\w*|pipeline\w*|wire\w*|spark\w*|fire|collapse\w*|"
+    r"pothole\w*|sewage|garbage|outage\w*|emergency|theft\w*|injur\w*)\b",
+    re.I,
+)
+_STOP_WORDS = {
+    "the", "and", "for", "near", "with", "from", "this", "that", "have", "has",
+    "was", "were", "are", "been", "being", "please", "reported", "residents",
+}
 
 
-def summarize_complaint(title, description, max_words=45):
-    """
-    Generate a short extractive complaint summary.
-    Uses original sentences and does not generate new facts.
-    """
+def _sentence_score(sentence, title_words):
+    score = 0
+    score += 4 if _DURATION.search(sentence) else 0
+    score += 4 if _INJURY.search(sentence) else 0
+    score += 3 if _HAZARD.search(sentence) else 0
+    score += 3 if _IMPACT.search(sentence) else 0
+    score += 2 if _LOCATION.search(sentence) else 0
+    score += 2 if _NEGATION.search(sentence) else 0
+    words = set(re.findall(r"\b[a-z]{3,}\b", sentence.lower()))
+    score += min(2, len(words & title_words))
+    return score
 
-    original_text = f"{title}. {description}".strip()
 
-    if not description or not description.strip():
-        return title.strip() if title else ""
+def summarize_complaint(title, description, max_words=55):
+    """Select and reorder no facts: output sentences are copied from the input."""
+    title = "" if title is None else str(title).strip()
+    description = "" if description is None else str(description).strip()
+    if not description:
+        return title
+    if isinstance(max_words, bool) or not isinstance(max_words, int) or max_words < 1:
+        max_words = 55
 
-    # Split description into individual sentences.
-    sentences = re.split(
-        r'(?<=[.!?])\s+',
-        description.strip()
-    )
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", description) if part.strip()]
+    if not sentences or len(description.split()) <= max_words:
+        return description
 
-    sentences = [s.strip() for s in sentences if s.strip()]
-
-    if not sentences:
-        return original_text
-
-    # Short complaints do not need summarisation.
-    if len(description.split()) <= max_words:
-        return description.strip()
-
-    # Identify important words from the complete complaint.
-    cleaned_text = clean_text(title, description)
-    words = re.findall(r'\b[a-z]{3,}\b', cleaned_text)
-
-    stop_words = {
-        "the", "and", "for", "near", "with",
-        "from", "this", "that", "have", "has",
-        "was", "were", "are", "been", "being"
+    title_words = {
+        word for word in re.findall(r"\b[a-z]{3,}\b", title.lower())
+        if word not in _STOP_WORDS
     }
-
-    keywords = {
-        word for word in words
-        if word not in stop_words
-    }
-
-    scored_sentences = []
-
-    for index, sentence in enumerate(sentences):
-        sentence_words = set(
-            re.findall(r'\b[a-z]{3,}\b', sentence.lower())
-        )
-
-        overlap = len(sentence_words & keywords)
-
-        # Prefer informative sentences and preserve original order.
-        score = overlap / max(len(sentence_words), 1)
-
-        scored_sentences.append((score, index, sentence))
-
-    # Select informative sentences.
     ranked = sorted(
-        scored_sentences,
-        key=lambda item: item[0],
-        reverse=True
+        enumerate(sentences),
+        key=lambda pair: (-_sentence_score(pair[1], title_words), pair[0]),
     )
 
     selected = []
-    word_count = 0
-
-    for score, index, sentence in ranked:
-        sentence_length = len(sentence.split())
-
-        if word_count + sentence_length <= max_words:
+    words_used = 0
+    for index, sentence in ranked:
+        sentence_words = len(sentence.split())
+        if words_used + sentence_words <= max_words:
             selected.append((index, sentence))
-            word_count += sentence_length
+            words_used += sentence_words
 
-    # If no complete sentence fits, return the original description.
     if not selected:
-        return description.strip()
-
-    # Restore original sentence order.
-    selected.sort(key=lambda item: item[0])
-
+        return description
+    selected.sort(key=lambda pair: pair[0])
     return " ".join(sentence for _, sentence in selected)

@@ -7,12 +7,13 @@ Flask API and SQLite persistence for the CivicPulse AI hackathon prototype. `cre
 From the repository root:
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -3.11 -m venv backend\.venv
+.\backend\.venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt
+python -m pip install -r ai_engine\requirements.txt
 ```
 
-If PowerShell activation is unavailable, use `.\.venv\Scripts\python.exe` in place of `python`; there is no need to change the machine execution policy. `python-dotenv` reads `backend/.env`. Create it only if one does not already exist:
+If PowerShell activation is unavailable, use `backend\.venv\Scripts\python.exe` in place of `python`; there is no need to change the machine execution policy. `python-dotenv` reads `backend/.env`. Create it only if one does not already exist:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
@@ -67,11 +68,25 @@ All successful endpoints use `{"success": true, "data": ...}`. Errors use `{"suc
 
 Complaint submission is saved with a `Submitted` history entry before the optional AI adapter runs. If AI is disabled, missing, invalid, or raises an error, the complaint is retained in `Under Review` with null department prediction and confidence, an explicit review reason, and a clearly provisional Medium priority. A startup recovery pass moves submissions left in the pending-analysis state for more than five minutes to `Under Review`; this handles a process interruption without running inference inside a database write transaction.
 
-Enable `AI_ENABLED=true` only when a compatible `CivicPulseAI` interface is available from `ai_engine.engine` and its dependencies are verified. The current engine module does not expose that class and is empty; required model dependencies are not installed. Keep AI disabled: normal operation uses human review. Test-double routing tests are labelled and are not trained-model results.
+The repository contains `ai_engine.engine.CivicPulseAI` and the trusted TF-IDF + Logistic Regression artifact. Verify its SHA-256 against `ai_engine/models/model_metadata.json` before loading it. The backend integration environment uses `backend\.venv\Scripts\python.exe`; run `-m pip install -r ai_engine\requirements.txt` only when evaluation extras are needed and after checking package resolution preserves the pinned core versions. AI remains off by default; enable it only in an explicit local/demo configuration with a temporary or designated demo database. Test-double routing checks are not trained-model results. The confidence cutoff is 0.65 and the 0.15 margin check is redundant for normalized probabilities at that cutoff; confidence is not calibrated.
 
 ## Analytics, heatmap, and clustering
 
 Analytics are calculated from stored complaint rows. The daily trend covers the current day and previous six calendar days in Asia/Kolkata (fixed UTC+05:30), including zero-count days. `urgent_unresolved` counts stored High and Critical priorities that are not Resolved. A fallback complaint's provisional Medium priority has not undergone an urgency assessment; a low urgent count does not show that other complaints are safe.
 
 
-Heatmap records use only valid coordinates actually stored on complaints, with weight 1. Clustering is optional and validates model membership against real complaint rows. `GET /api/admin/clusters` keeps an array response and adds `X-CivicPulse-Clustering-Available: true|false`. An unavailable engine returns an empty array with `false`; that means clustering could not run, not that no related complaints exist. The current frontend does not read this header. Its cluster page should show an availability message when the header is `false`; this small frontend client/page update has not been made.
+Heatmap records use only valid coordinates actually stored on complaints, with weight 1. Clustering is optional and validates model membership against real complaint rows. `GET /api/admin/clusters` keeps an array response and adds `X-CivicPulse-Clustering-Available: true|false`. An unavailable engine returns an empty array with `false`; that means clustering could not run, not that no related complaints exist. The frontend cluster page reads this header through a backward-compatible header-aware Axios helper and shows distinct unavailable, empty, results, loading, and error states.
+
+
+## AI verification commands
+
+From the repository root, use the approved integration interpreter:
+
+```powershell
+backend\.venv\Scripts\python.exe -m pytest ai_engine\tests -v
+backend\.venv\Scripts\python.exe -m ai_engine.demo
+backend\.venv\Scripts\python.exe -m ai_engine.evaluate_heldout
+backend\.venv\Scripts\python.exe -m pytest backend\tests ai_engine\tests -v
+```
+
+The held-out evaluator checks the approved model checksum before deserialization, reproduces the group split with seed 42, performs inference only (no fitting or tuning), and writes `ai_engine/reports/heldout_test_metrics.json` separately from validation outputs. These measurements use a synthetic dataset and must not be presented as real-world performance.
