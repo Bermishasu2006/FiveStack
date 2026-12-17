@@ -43,4 +43,3 @@ def test_invalid_analyze_input_is_safe(engine):
     result = engine.analyze_complaint({}, [])
     assert result["requires_review"] is True
     assert result["priority"] in {"Low", "Medium", "High", "Critical"}
-

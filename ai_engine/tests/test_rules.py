@@ -59,6 +59,10 @@ def test_clustering_is_deterministic_and_validates_inputs():
     assert one[0]["complaint_ids"] == ["a", "b"]
     assert one[0]["complaint_count"] == 2
     assert one[0]["highest_priority"] == "High"
+    backend_records = [
+        dict(item, department_id=1, department_name="Water Supply") for item in items
+    ]
+    assert cluster_complaints(backend_records)[0]["department_name"] == "Water Supply"
     assert cluster_complaints([items[0], dict(items[1], latitude=100)]) == []
     assert cluster_complaints([items[0], dict(items[1], created_at="bad")]) == []
     assert cluster_complaints([items[0], dict(items[1], complaint_id="b")]) == []

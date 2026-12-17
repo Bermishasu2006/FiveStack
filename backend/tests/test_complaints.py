@@ -286,6 +286,21 @@ def test_trusted_model_routes_real_water_complaint_in_temporary_database(app, cl
     assert internal["summary"].startswith("A damaged municipal water pipeline")
 
 
+def test_trusted_model_sends_ambiguous_complaint_to_review(app, client):
+    from ai_engine.engine import CivicPulseAI
+
+    app.extensions["civicpulse_ai_adapter"] = AIAdapter(
+        enabled=True, engine_factory=CivicPulseAI,
+    )
+    complaint = create_review_complaint(
+        client, title="Something is wrong",
+        description="There is an issue in my area and I need help.",
+    )
+    assert complaint["status"] == "Under Review"
+    assert complaint["department_id"] is None
+    assert complaint["complaint_id"].startswith("CP-")
+
+
 def test_uncertain_ai_routing_preserves_prediction_but_leaves_assignment_null(app, client):
     use_fake_ai(app, result={
         "predicted_department": "Roads", "confidence": 0.52,

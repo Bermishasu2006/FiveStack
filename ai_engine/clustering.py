@@ -61,7 +61,7 @@ def _valid_coordinates(record):
 
 
 def _department(record):
-    return record.get("department_id") or record.get("department_name") or record.get("predicted_department")
+    return record.get("department_name") or record.get("department_id") or record.get("predicted_department")
 
 
 def _compatible_departments(first, second):
@@ -154,11 +154,14 @@ def cluster_complaints(complaints):
     for number, group in enumerate(groups, start=1):
         members = [records[index] for index in group]
         priorities = [member.get("priority") for member in members if member.get("priority") in PRIORITY_ORDER]
-        departments = {_department(member) for member in members if _department(member) is not None}
+        department_names = {
+            member.get("department_name") for member in members
+            if isinstance(member.get("department_name"), str) and member["department_name"].strip()
+        }
         result.append({
             "cluster_id": f"CL-{number:03d}",
             "label": members[0].get("title") or "Related civic complaints",
-            "department_name": next(iter(departments)) if len(departments) == 1 else None,
+            "department_name": next(iter(department_names)) if len(department_names) == 1 else None,
             "complaint_count": len(members),
             "highest_priority": max(priorities, key=PRIORITY_ORDER.get) if priorities else None,
             "latitude": sum(member["latitude"] for member in members) / len(members),

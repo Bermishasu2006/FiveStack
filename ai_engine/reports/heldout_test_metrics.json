@@ -64,6 +64,72 @@
       "support": 270.0
     }
   },
+  "confidence_threshold_analysis": {
+    "validation": {
+      "records": 270,
+      "minimum_top_confidence": 0.21211516749663692,
+      "maximum_top_confidence": 0.6971294287807391,
+      "mean_top_confidence": 0.399985536901223,
+      "median_top_confidence": 0.3867104811894093,
+      "confidence_percentiles": {
+        "5": 0.24013035172308458,
+        "10": 0.25906740037275205,
+        "25": 0.28723936999105876,
+        "50": 0.3867104811894093,
+        "75": 0.5055846244379947,
+        "90": 0.573483217964725,
+        "95": 0.5960690464239886,
+        "99": 0.6601630207162567
+      },
+      "confidence_distribution": {
+        "0.00-0.20": 0,
+        "0.20-0.30": 80,
+        "0.30-0.40": 71,
+        "0.40-0.50": 51,
+        "0.50-0.60": 57,
+        "0.60-0.65": 7,
+        "0.65-1.00": 4
+      },
+      "at_or_above_0_65": 4,
+      "requiring_human_review": 266,
+      "automatic_routing_count": 4,
+      "automatic_routing_coverage": 0.014814814814814815,
+      "automatic_routing_accuracy": 1.0,
+      "production_vs_direct_prediction_mismatches": 0
+    },
+    "held_out_test": {
+      "records": 270,
+      "minimum_top_confidence": 0.1992291956012716,
+      "maximum_top_confidence": 0.5790570529357931,
+      "mean_top_confidence": 0.36226044826680703,
+      "median_top_confidence": 0.3618541017359189,
+      "confidence_percentiles": {
+        "5": 0.232268800387919,
+        "10": 0.2404895416921975,
+        "25": 0.26245137322094547,
+        "50": 0.3618541017359189,
+        "75": 0.4387363456917412,
+        "90": 0.5202036670632979,
+        "95": 0.5382359827445069,
+        "99": 0.5664616869756797
+      },
+      "confidence_distribution": {
+        "0.00-0.20": 1,
+        "0.20-0.30": 103,
+        "0.30-0.40": 68,
+        "0.40-0.50": 60,
+        "0.50-0.60": 38,
+        "0.60-0.65": 0,
+        "0.65-1.00": 0
+      },
+      "at_or_above_0_65": 0,
+      "requiring_human_review": 270,
+      "automatic_routing_count": 0,
+      "automatic_routing_coverage": 0.0,
+      "automatic_routing_accuracy": null,
+      "production_vs_direct_prediction_mismatches": 0
+    }
+  },
   "confusion_matrix_labels": [
     "Water Supply",
     "Roads",
