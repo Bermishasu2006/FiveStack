@@ -105,6 +105,9 @@ def test_initialisation_migrates_a_batch1_complaints_table(tmp_path):
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     )""")
+    connection.execute(
+        "INSERT INTO complaints (complaint_id,citizen_id,title,description,location_name) VALUES ('CP-LEGACY',1,'English leak','Pipe broken','Old Street')"
+    )
     connection.commit()
     connection.close()
 
@@ -115,4 +118,9 @@ def test_initialisation_migrates_a_batch1_complaints_table(tmp_path):
     })
     with migrated.app_context():
         columns = {row["name"] for row in get_db().execute("PRAGMA table_info(complaints)")}
-        assert {"requires_review", "analysis_state"}.issubset(columns)
+        assert {"requires_review", "analysis_state", "detected_language", "processed_description", "translation_status"}.issubset(columns)
+        row = get_db().execute("SELECT complaint_id,title,description,detected_language,translation_status FROM complaints").fetchone()
+        assert tuple(row) == ("CP-LEGACY", "English leak", "Pipe broken", "und", "not_assessed")
+        init_db()
+        again = get_db().execute("SELECT complaint_id,title,description,detected_language FROM complaints").fetchone()
+        assert tuple(again) == ("CP-LEGACY", "English leak", "Pipe broken", "und")

@@ -96,7 +96,14 @@ def cluster_complaints(complaints):
         if complaint_id in by_id:
             # Ambiguous duplicate identities must never yield fabricated clusters.
             return []
-        text = clean_text(item.get("title", ""), item.get("description", ""))
+        if item.get("detected_language") not in {None, "en"} and not (
+            item.get("processed_title") and item.get("processed_description")
+        ):
+            continue
+        text = clean_text(
+            item.get("processed_title") or item.get("title", ""),
+            item.get("processed_description") or item.get("description", ""),
+        )
         coordinates = _valid_coordinates(item)
         timestamp = parse_timestamp(item.get("created_at"))
         if not text or coordinates is None or timestamp is None:

@@ -470,3 +470,55 @@ def test_restart_recovers_old_pending_submission_to_human_review(app):
         assert tuple(row)[1:] == ("Under Review", "unavailable", None, None)
         history = get_db().execute("SELECT status FROM status_history WHERE complaint_id = ? ORDER BY id", (row["id"],)).fetchall()
         assert [entry["status"] for entry in history] == ["Submitted", "Under Review"]
+
+
+def test_tamil_translation_persistence_and_role_safe_serialization(app):
+    class Translator:
+        provider_id = "test-double"
+        ready = True
+
+        def translate(self, text, source_language, target_language):
+            return "Water supply pipe leaking near public library"
+
+    app.extensions["civicpulse_translation_provider"] = Translator()
+    seen = []
+
+    class CapturingEngine:
+        def analyze_complaint(self, complaint, historical_complaints):
+            seen.append((complaint, historical_complaints))
+            return FakeEngine().result
+
+    app.extensions["civicpulse_ai_adapter"] = AIAdapter(
+        enabled=True, engine_factory=CapturingEngine,
+    )
+    client = app.test_client()
+    login(client, "one@workflow.test")
+    response = submit(client, title="குடிநீர் பிரச்சனை", description="எங்கள் தெருவில் குழாய் கசிகிறது")
+    assert response.status_code == 201
+    complaint_id = response.get_json()["data"]["complaint_id"]
+    citizen_record = client.get(f"/api/complaints/{complaint_id}", headers=HEADERS).get_json()["data"]
+    assert citizen_record["title"] == "குடிநீர் பிரச்சனை"
+    assert citizen_record["detected_language"] == "ta"
+    assert citizen_record["translation_status"] == "translated"
+    assert "processed_description" not in citizen_record
+    assert "confidence" not in citizen_record
+    with app.app_context():
+        row = get_db().execute(
+            "SELECT title,description,processed_title,processed_description,translation_provider FROM complaints WHERE complaint_id=?",
+            (complaint_id,),
+        ).fetchone()
+        assert row["title"] == "குடிநீர் பிரச்சனை"
+        assert row["description"] == "எங்கள் தெருவில் குழாய் கசிகிறது"
+        assert row["processed_description"] == "Water supply pipe leaking near public library"
+        assert row["translation_provider"] == "test-double"
+    assert seen[0][0]["title"] == "Water supply pipe leaking near public library"
+    assert seen[0][0]["description"] == "Water supply pipe leaking near public library"
+
+
+@pytest.mark.parametrize("language", [["ta"], {}, 2, "fr"])
+def test_invalid_complaint_language_is_json_400(client, language):
+    login(client, "one@workflow.test")
+    response = submit(client, complaint_language=language)
+    assert response.status_code == 400
+    assert response.is_json
+    assert response.get_json()["success"] is False

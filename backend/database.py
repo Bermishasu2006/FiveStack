@@ -52,6 +52,15 @@ CREATE TABLE IF NOT EXISTS complaints (
     status TEXT NOT NULL DEFAULT 'Submitted'
         CHECK (status IN ('Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved')),
     review_reason TEXT,
+    detected_language TEXT NOT NULL DEFAULT 'und',
+    language_hint TEXT,
+    detected_script TEXT NOT NULL DEFAULT 'Unknown',
+    language_detection_status TEXT NOT NULL DEFAULT 'not_assessed',
+    processed_title TEXT,
+    processed_description TEXT,
+    translation_status TEXT NOT NULL DEFAULT 'not_assessed',
+    translation_provider TEXT,
+    translation_failure_category TEXT,
     analysis_state TEXT NOT NULL DEFAULT 'complete'
         CHECK (analysis_state IN ('pending', 'complete', 'unavailable')),
     resolution_remarks TEXT,
@@ -122,6 +131,15 @@ def init_db():
         db, "complaints", "analysis_state",
         "TEXT NOT NULL DEFAULT 'complete' CHECK (analysis_state IN ('pending', 'complete', 'unavailable'))",
     )
+    _ensure_column(db, "complaints", "detected_language", "TEXT NOT NULL DEFAULT 'und'")
+    _ensure_column(db, "complaints", "language_hint", "TEXT")
+    _ensure_column(db, "complaints", "detected_script", "TEXT NOT NULL DEFAULT 'Unknown'")
+    _ensure_column(db, "complaints", "language_detection_status", "TEXT NOT NULL DEFAULT 'not_assessed'")
+    _ensure_column(db, "complaints", "processed_title", "TEXT")
+    _ensure_column(db, "complaints", "processed_description", "TEXT")
+    _ensure_column(db, "complaints", "translation_status", "TEXT NOT NULL DEFAULT 'not_assessed'")
+    _ensure_column(db, "complaints", "translation_provider", "TEXT")
+    _ensure_column(db, "complaints", "translation_failure_category", "TEXT")
     db.execute(
         "CREATE INDEX IF NOT EXISTS idx_complaints_analysis_state ON complaints(analysis_state, created_at)"
     )

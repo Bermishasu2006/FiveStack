@@ -114,7 +114,8 @@ def cluster_complaints():
     clusters is distinguishable from unavailable clustering through `available`.
     """
     rows = get_db().execute(
-        """SELECT c.complaint_id, c.title, c.description, c.location_name,
+        """SELECT c.complaint_id, c.title, c.description, c.processed_title,
+                  c.processed_description, c.detected_language, c.location_name,
                   c.latitude, c.longitude, c.department_id, d.name AS department_name,
                   c.priority, c.status, c.created_at
            FROM complaints c LEFT JOIN departments d ON d.id = c.department_id

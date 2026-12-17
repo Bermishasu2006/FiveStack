@@ -36,6 +36,13 @@ def _validate_submission():
         return None, "Description must contain 1 to 10000 characters."
     if not isinstance(location_name, str) or not location_name.strip() or len(location_name.strip()) > 250:
         return None, "Location name must contain 1 to 250 characters."
+    language_hint = data.get("complaint_language")
+    if language_hint == "auto":
+        language_hint = None
+    if language_hint is not None and (
+        not isinstance(language_hint, str) or language_hint not in {"en", "ta", "hi"}
+    ):
+        return None, "Complaint language must be en, ta, hi, or auto."
 
     latitude = data.get("latitude")
     longitude = data.get("longitude")
@@ -64,6 +71,7 @@ def _validate_submission():
         "location_name": location_name.strip(),
         "latitude": coordinates[0],
         "longitude": coordinates[1],
+        "language_hint": language_hint,
     }, None
 
 

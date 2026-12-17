@@ -109,7 +109,10 @@ def find_duplicates(complaint, historical_complaints, threshold=SIMILARITY_THRES
     if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 <= threshold <= 1:
         return []
 
-    incoming_text = clean_text(complaint.get("title", ""), complaint.get("description", ""))
+    incoming_text = clean_text(
+        complaint.get("processed_title") or complaint.get("title", ""),
+        complaint.get("processed_description") or complaint.get("description", ""),
+    )
     if not incoming_text:
         return []
 
@@ -124,7 +127,15 @@ def find_duplicates(complaint, historical_complaints, threshold=SIMILARITY_THRES
             continue
         if complaint_id == current_id or complaint_id in seen_ids:
             continue
-        text = clean_text(item.get("title", ""), item.get("description", ""))
+        # Multilingual records without validated English processing are excluded.
+        if item.get("detected_language") not in {None, "en"} and not (
+            item.get("processed_title") and item.get("processed_description")
+        ):
+            continue
+        text = clean_text(
+            item.get("processed_title") or item.get("title", ""),
+            item.get("processed_description") or item.get("description", ""),
+        )
         if not text:
             continue
         valid.append((index, item, text))

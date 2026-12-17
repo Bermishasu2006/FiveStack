@@ -128,3 +128,33 @@ The frozen model's validation accuracy is 89.63%. On the 270-record held-out syn
 6. As central administrator, inspect database-backed analytics, heatmap points, duplicate candidates, and smart clusters. Submit a similar incident far from the demo coordinates to show the location constraint.
 
 All examples use fictional information. A specific smoke example may route automatically even though the held-out synthetic set had zero automatic-routing coverage at the production threshold. Officers retain review and resolution authority; duplicate and cluster outputs are suggestions only.
+# Multilingual complaint handling (English, Tamil, Hindi)
+
+The existing classifier remains an English model. English complaints use it directly. Tamil and Hindi are detected conservatively, then require an explicitly configured translation provider to create the separate `processed_title` and `processed_description` used by AI. The citizen's original `title` and `description` are never replaced. If language detection is uncertain, translation is unavailable, or provider output is invalid, the submitted complaint is retained and sent to Under Review with no department prediction or confidence.
+
+The default is disabled. Copy the settings below into `backend/.env` only when a provider has been selected and approved for the deployment:
+
+```dotenv
+CIVICPULSE_TRANSLATION_ENABLED=false
+CIVICPULSE_TRANSLATION_PROVIDER=disabled
+CIVICPULSE_TRANSLATION_HTTP_URL=
+CIVICPULSE_TRANSLATION_HTTP_TOKEN=
+CIVICPULSE_TRANSLATION_ALLOW_LOCAL_HTTP=false
+CIVICPULSE_TRANSLATION_TIMEOUT_SECONDS=8
+CIVICPULSE_INDIC_EN_MODEL_PATH=
+CIVICPULSE_EN_INDIC_MODEL_PATH=
+```
+
+`http_json` is an adapter contract, not an included hosted service. It sends each complaint title and description to the explicitly configured endpoint as separate requests over HTTPS, with a bearer token, 15-second maximum request timeout and one retry. This transmits sensitive complaint content to that operator and may incur costs; do not enable it without privacy, retention and quota review. Plain HTTP is refused except for explicitly allowed loopback development endpoints.
+
+`indictrans2_local` can use locally provisioned IndicTrans2 distilled 200M checkpoints, but this checkout does not include the optional PyTorch/Transformers/IndicTransToolkit packages or model weights. The model cards are access-gated; accept their terms and obtain the files from AI4Bharat before setting local model paths. Keep model files outside Git. The deployment owner must validate the model supply chain, hardware needs, quality and licensing for their use. No model download or AI package installation is part of the default setup. The application uses `local_files_only=True` and does not fetch weights at runtime.
+
+The complaint schema migration adds nullable processed fields and language/status metadata with additive `ALTER TABLE` operations. Existing rows receive `und` / `not_assessed`; the migration does not infer language for old text or rewrite source statements, histories, IDs, or relations. Startup migration is idempotent.
+
+The interface offers an English/Tamil/Hindi preference and locale-aware date display; the complaint form separately accepts a language hint or automatic detection. Static interface translation is currently partial: untranslated dynamic content and most administrative pages remain English. Machine translation and localized summaries/remarks are not available unless separately implemented and tested. Do not treat this as production-grade multilingual NLP. Mock providers in unit tests verify control flow only and are not translation-quality evidence.
+
+To run the focused deterministic checks without installing anything:
+
+```powershell
+backend\.venv\Scripts\python.exe -m pytest ai_engine/tests/test_multilingual.py backend/tests/test_complaints.py -q
+```

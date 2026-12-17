@@ -5,6 +5,7 @@ import uuid
 
 from backend.database import get_db
 from backend.services.ai_adapter import AIAdapter, get_ai_adapter
+from backend.services.multilingual import preprocess_complaint
 
 
 def create_pending_complaint(citizen_id, payload):
@@ -16,12 +17,13 @@ def create_pending_complaint(citizen_id, payload):
             """INSERT INTO complaints
                (complaint_id, citizen_id, title, description, location_name,
                 latitude, longitude, priority, status, requires_review,
-                review_reason, analysis_state)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'Medium', 'Submitted', 1, ?, 'pending')""",
+                review_reason, analysis_state, language_hint)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'Medium', 'Submitted', 1, ?, 'pending', ?)""",
             (
                 placeholder, citizen_id, payload["title"], payload["description"],
                 payload["location_name"], payload["latitude"], payload["longitude"],
                 "AI analysis pending; interrupted analysis will be recovered to human review.",
+                payload.get("language_hint"),
             ),
         )
         complaint_pk = cursor.lastrowid
@@ -40,12 +42,21 @@ def create_pending_complaint(citizen_id, payload):
 
 def _historical_complaints(exclude_pk):
     rows = get_db().execute(
-        """SELECT complaint_id, title, description, location_name, latitude,
+        """SELECT complaint_id, title, description, processed_title, processed_description,
+                  detected_language, location_name, latitude,
                   longitude, department_id, status, created_at
            FROM complaints WHERE id <> ? ORDER BY id""",
         (exclude_pk,),
     ).fetchall()
-    return [dict(row) for row in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        # Legacy/failed translations are not suitable cross-language text.
+        if item["detected_language"] == "en":
+            item["processed_title"] = item["processed_title"] or item["title"]
+            item["processed_description"] = item["processed_description"] or item["description"]
+        result.append(item)
+    return result
 
 
 def analyze_and_finalize(complaint_pk):
@@ -65,7 +76,22 @@ def analyze_and_finalize(complaint_pk):
         "longitude": complaint["longitude"],
     }
     historical = _historical_complaints(complaint_pk)
-    result = get_ai_adapter().analyze(payload, historical)
+    multilingual = preprocess_complaint(
+        payload["title"], payload["description"], complaint["language_hint"]
+    )
+    if multilingual["ready_for_ai"]:
+        analysis_payload = {
+            **payload,
+            "title": multilingual["processed_title"],
+            "description": multilingual["processed_description"],
+            "processed_title": multilingual["processed_title"],
+            "processed_description": multilingual["processed_description"],
+        }
+        result = get_ai_adapter().analyze(analysis_payload, historical)
+    else:
+        result = AIAdapter.fallback(
+            "Complaint language could not be safely processed; human review is required."
+        )
 
     assigned_department_id = None
     should_assign = (
@@ -97,10 +123,13 @@ def analyze_and_finalize(complaint_pk):
     db.execute("BEGIN IMMEDIATE")
     try:
         cursor = db.execute(
-            """UPDATE complaints
+        """UPDATE complaints
                SET predicted_department = ?, department_id = ?, confidence = ?,
                    requires_review = ?, priority = ?, urgency_reason = ?, summary = ?,
                    status = ?, review_reason = ?, analysis_state = ?,
+                   detected_language = ?, detected_script = ?, language_detection_status = ?,
+                   processed_title = ?, processed_description = ?, translation_status = ?,
+                   translation_provider = ?, translation_failure_category = ?,
                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
                WHERE id = ? AND status = 'Submitted' AND analysis_state = 'pending'""",
             (
@@ -108,7 +137,11 @@ def analyze_and_finalize(complaint_pk):
                 result.get("confidence"), int(not should_assign), result["priority"],
                 result.get("urgency_reason"), result.get("summary"), final_status,
                 result.get("review_reason") if not should_assign else None,
-                analysis_state, complaint_pk,
+                analysis_state, multilingual["detected_language"], multilingual["detected_script"],
+                multilingual["language_detection_status"], multilingual["processed_title"],
+                multilingual["processed_description"], multilingual["translation_status"],
+                multilingual["translation_provider"], multilingual["translation_failure_category"],
+                complaint_pk,
             ),
         )
         if cursor.rowcount:
@@ -192,6 +225,10 @@ def serialize_complaint(row, user):
         "updated_at": row["updated_at"],
     }
     if role == "citizen":
+        result.update({
+            "detected_language": row["detected_language"],
+            "translation_status": row["translation_status"],
+        })
         return result
 
     result.update({
@@ -203,6 +240,14 @@ def serialize_complaint(row, user):
         "summary": row["summary"],
         "review_reason": row["review_reason"],
         "duplicate_matches": [],
+        "detected_language": row["detected_language"],
+        "detected_script": row["detected_script"],
+        "language_detection_status": row["language_detection_status"],
+        "processed_title": row["processed_title"],
+        "processed_description": row["processed_description"],
+        "translation_status": row["translation_status"],
+        "translation_provider": row["translation_provider"],
+        "translation_failure_category": row["translation_failure_category"],
     })
     duplicate_query = """SELECT related.complaint_id, related.title, dm.similarity,
                                 related.department_id
