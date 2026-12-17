@@ -1,0 +1,58 @@
+{
+    "evaluation_split": "validation",
+    "records": 270,
+    "accuracy": 0.8962962962962963,
+    "macro_f1": 0.8956876456876457,
+    "weighted_f1": 0.8956876456876457,
+    "classification_report": {
+        "Water Supply": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 45.0
+        },
+        "Roads": {
+            "precision": 0.9782608695652174,
+            "recall": 1.0,
+            "f1-score": 0.989010989010989,
+            "support": 45.0
+        },
+        "Electricity": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 45.0
+        },
+        "Sanitation": {
+            "precision": 0.6976744186046512,
+            "recall": 0.6666666666666666,
+            "f1-score": 0.6818181818181818,
+            "support": 45.0
+        },
+        "Health": {
+            "precision": 0.6956521739130435,
+            "recall": 0.7111111111111111,
+            "f1-score": 0.7032967032967034,
+            "support": 45.0
+        },
+        "Police": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 45.0
+        },
+        "accuracy": 0.8962962962962963,
+        "macro avg": {
+            "precision": 0.8952645770138187,
+            "recall": 0.8962962962962963,
+            "f1-score": 0.8956876456876457,
+            "support": 270.0
+        },
+        "weighted avg": {
+            "precision": 0.8952645770138187,
+            "recall": 0.8962962962962963,
+            "f1-score": 0.8956876456876457,
+            "support": 270.0
+        }
+    }
+}
