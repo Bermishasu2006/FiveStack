@@ -1,3 +1,4 @@
+from flask_cors import CORS
 from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, request
@@ -11,6 +12,15 @@ def create_app(test_config=None):
     app = Flask(__name__)
 
     app.config.from_object(Config)
+    CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": list(app.config["TRUSTED_ORIGINS"])
+        }
+    },
+    supports_credentials=True
+)
 
     if test_config is not None:
         app.config.update(test_config)
