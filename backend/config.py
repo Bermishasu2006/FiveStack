@@ -13,8 +13,8 @@ load_dotenv(BASE_DIR / ".env")
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
 
-    DATABASE = str(
-        BASE_DIR / "instance" / "civicpulse.db"
+    DATABASE = os.getenv(
+        "DATABASE", str(BASE_DIR / "instance" / "civicpulse.db")
     )
 
     HOST = os.getenv("BACKEND_HOST", "127.0.0.1")

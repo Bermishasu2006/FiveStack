@@ -90,3 +90,41 @@ backend\.venv\Scripts\python.exe -m pytest backend\tests ai_engine\tests -v
 ```
 
 The held-out evaluator checks the approved model checksum before deserialization, reproduces the group split with seed 42, performs inference only (no fitting or tuning), and writes `ai_engine/reports/heldout_test_metrics.json` separately from validation outputs. These measurements use a synthetic dataset and must not be presented as real-world performance.
+
+
+## Isolated AI-enabled demonstration
+
+For a disposable local database, set these process-local values in the PowerShell window used for provisioning and Flask startup. `DATABASE` overrides the normal ignored local database path; no existing application data is opened:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:TEMP\civicpulse-demo" | Out-Null
+$env:DATABASE = "$env:TEMP\civicpulse-demo\demo.sqlite"
+$env:AI_ENABLED = 'true'
+python -m backend.cli
+python -m backend.app
+```
+
+The CLI interactively provisions the central administrator and does not echo the password. Use the same configured `SECRET_KEY` in the CLI and Flask process; never print or share it. In a second PowerShell window, set the same `DATABASE` and `AI_ENABLED` values if provisioning there, and start the frontend:
+
+```powershell
+$env:VITE_USE_MOCK = 'false'
+$env:VITE_API_BASE_URL = '/api'
+$env:VITE_BACKEND_PROXY_TARGET = 'http://localhost:5000'
+npm run dev
+```
+
+Open `http://localhost:5173`; Flask binds to `http://localhost:5000`. This local demo setup is not a production deployment. When finished, stop both processes and remove only the explicitly created `$env:TEMP\civicpulse-demo` directory.
+
+The frozen model's validation accuracy is 89.63%. On the 270-record held-out synthetic test split, accuracy is 87.78%, macro precision 89.28%, macro recall 87.78%, macro F1 87.65%, and weighted F1 87.65%. At the unchanged 0.65 confidence threshold, 0 of 270 held-out items qualify for automatic routing; the validation split has 4 of 270 qualify (1.48%), all 4 correctly classified. Classification accuracy and routing coverage measure different behavior. Human review is expected for low-confidence complaints. The 0.15 probability-margin rule is mathematically redundant at a 0.65 top probability for normalized class probabilities, because the runner-up cannot exceed 0.35 and the margin must therefore be at least 0.30. These synthetic results do not establish calibrated confidence or real-world performance. Direct production-engine comparisons found zero prediction, confidence, or review-decision mismatches on either split. Validation top confidence ranged 0.2121?0.6971 (mean 0.4000, median 0.3867); held-out top confidence ranged 0.1992?0.5791 (mean 0.3623, median 0.3619). The smoke-test water complaint is a specific example outside the held-out rows, so its 0.7358 confidence does not imply test-set routing coverage. See the held-out metrics JSON for percentiles and confidence bins.
+
+
+## Hackathon demonstration sequence
+
+1. Run `backend\.venv\Scripts\python.exe -m ai_engine.demo` to show actual model loading, the clear water-leak example, the ambiguous example, urgency, extractive summary, duplicate suggestion, and a nearby cluster. Values are computed from the frozen model and current rules.
+2. In the local AI-enabled web app, register and sign in as a fictional citizen. Submit the clear complaint text from `ai_engine/demo.py` at the demo coordinates and confirm its actual prediction and assignment in the citizen receipt and administrator queue.
+3. Submit the demo's vague complaint; confirm it enters the central review queue. A central administrator manually assigns it.
+4. Sign in as the matching department administrator, move the complaint to In Progress, then resolve it with remarks.
+5. Return to the citizen account and inspect the complaint status timeline and resolution remarks.
+6. As central administrator, inspect database-backed analytics, heatmap points, duplicate candidates, and smart clusters. Submit a similar incident far from the demo coordinates to show the location constraint.
+
+All examples use fictional information. A specific smoke example may route automatically even though the held-out synthetic set had zero automatic-routing coverage at the production threshold. Officers retain review and resolution authority; duplicate and cluster outputs are suggestions only.
