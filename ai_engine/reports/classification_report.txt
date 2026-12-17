@@ -1,0 +1,12 @@
+              precision    recall  f1-score   support
+
+Water Supply       1.00      1.00      1.00        45
+       Roads       0.98      1.00      0.99        45
+ Electricity       1.00      1.00      1.00        45
+  Sanitation       0.70      0.67      0.68        45
+      Health       0.70      0.71      0.70        45
+      Police       1.00      1.00      1.00        45
+
+    accuracy                           0.90       270
+   macro avg       0.90      0.90      0.90       270
+weighted avg       0.90      0.90      0.90       270

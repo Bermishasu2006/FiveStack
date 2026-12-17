@@ -1,0 +1,16 @@
+{
+    "total_records": 1620,
+    "department_distribution": {
+        "Electricity": 270,
+        "Sanitation": 270,
+        "Roads": 270,
+        "Water Supply": 270,
+        "Health": 270,
+        "Police": 270
+    },
+    "scenario_group_count": 108,
+    "duplicate_records": 0,
+    "errors": [],
+    "warnings": [],
+    "validation_passed": true
+}
