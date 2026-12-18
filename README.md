@@ -179,6 +179,15 @@ See [frontend test report](frontend/docs/TEST_REPORT.md).
 | Monisha | Citizen interface and frontend development |
 | Siddika | Administrative interfaces, maps and analytics |
 | Pooja | Testing and documentation |
+## 🚀 Live Demo
+
+CivicPulse AI is deployed and accessible online.
+
+**[Launch CivicPulse AI](https://civicpulse-ai-fivestack.onrender.com/)**
+
+Developed by Team FiveStack for HackNorth – Polar Edition.
+
+> Hosted on Render's free tier. The first request may take longer after inactivity. This application is a hackathon prototype intended for fictional demonstration data.
 
 ## Next Milestones
 
