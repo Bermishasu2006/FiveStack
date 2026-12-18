@@ -1,6 +1,6 @@
 from ai_engine.multilingual.language import detect_language, normalize_unicode
 from ai_engine.multilingual.preprocessing import process_complaint
-from ai_engine.multilingual.translation import TranslationError
+from ai_engine.multilingual.translation import IndicTrans2LocalProvider, TranslationError
 from ai_engine.duplicates import find_duplicates
 from ai_engine.clustering import cluster_complaints
 
@@ -69,6 +69,25 @@ def test_provider_error_category_is_safe():
 
     result = process_complaint("தமிழ்நீர்", "தெருவில் நீர்", provider=TimeoutProvider())
     assert result["translation_failure_category"] == "timeout"
+
+
+def test_local_runtime_is_unavailable_without_ct2_files_and_long_inputs_are_rejected():
+    provider = IndicTrans2LocalProvider()
+    assert provider.ready is False
+    try:
+        provider.translate("पानी", "hi", "en")
+    except TranslationError as error:
+        assert error.category == "provider_unavailable"
+    else:
+        raise AssertionError("Local CT2 provider must remain unavailable without the runtime files")
+
+    configured = IndicTrans2LocalProvider("D:/FiveStackRuntime/models/missing-ct2-model")
+    try:
+        configured.translate("x" * 10_001, "hi", "en")
+    except TranslationError as error:
+        assert error.category == "input_too_long"
+    else:
+        raise AssertionError("Long inputs must not be silently truncated")
 
 
 def test_validated_english_representations_support_cross_language_candidates():

@@ -12,7 +12,7 @@ def get_translation_provider():
             "CIVICPULSE_TRANSLATION_ENABLED", "CIVICPULSE_TRANSLATION_PROVIDER",
             "CIVICPULSE_TRANSLATION_HTTP_URL", "CIVICPULSE_TRANSLATION_HTTP_TOKEN",
             "CIVICPULSE_TRANSLATION_ALLOW_LOCAL_HTTP", "CIVICPULSE_TRANSLATION_TIMEOUT_SECONDS",
-            "CIVICPULSE_INDIC_EN_MODEL_PATH", "CIVICPULSE_EN_INDIC_MODEL_PATH",
+            "CIVICPULSE_INDIC_EN_MODEL_PATH",
         )
         provider = create_translation_provider({key: current_app.config.get(key) for key in keys})
         current_app.extensions["civicpulse_translation_provider"] = provider
